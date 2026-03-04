@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Let's Go Medallo Go</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+
+body{
+font-family:Arial, Helvetica, sans-serif;
+margin:0;
+background:#f5f7fb;
+color:#222;
+}
+
+/* HERO */
+
+header{
+background:linear-gradient(135deg,#0a0a0a,#1f1f1f);
+color:white;
+text-align:center;
+padding:60px 20px;
+}
+
+header h1{
+margin:0;
+font-size:42px;
+letter-spacing:1px;
+}
+
+header p{
+opacity:0.9;
+font-size:18px;
+}
+
+/* SEARCH */
+
+.search{
+text-align:center;
+padding:30px;
+background:white;
+}
+
+input{
+padding:12px;
+margin:6px;
+width:230px;
+border-radius:8px;
+border:1px solid #ddd;
+}
+
+button{
+padding:12px 18px;
+margin:6px;
+border:none;
+border-radius:8px;
+background:#0077ff;
+color:white;
+font-size:15px;
+cursor:pointer;
+}
+
+button:hover{
+background:#005ad1;
+}
+
+.whatsapp{
+background:#25D366;
+}
+
+.lang button{
+background:#333;
+}
+
+/* MAP */
+
+#map{
+height:500px;
+margin:25px;
+border-radius:12px;
+}
+
+/* INFO */
+
+#info{
+text-align:center;
+font-size:18px;
+padding:10px;
+}
+
+/* ABOUT */
+
+.about{
+max-width:900px;
+margin:auto;
+padding:40px 20px;
+text-align:center;
+}
+
+.about h2{
+font-size:30px;
+margin-bottom:10px;
+}
+
+/* FEATURES */
+
+.features{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:20px;
+max-width:1000px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:22px;
+border-radius:12px;
+box-shadow:0 6px 18px rgba(0,0,0,0.08);
+font-size:16px;
+}
+
+/* SHARE */
+
+.share{
+text-align:center;
+padding:40px 20px;
+}
+
+.share button{
+background:#111;
+}
+
+/* DONATE */
+
+.donate{
+background:white;
+max-width:700px;
+margin:40px auto;
+padding:35px;
+border-radius:14px;
+text-align:center;
+box-shadow:0 8px 22px rgba(0,0,0,0.1);
+}
+
+/* FOOTER */
+
+footer{
+text-align:center;
+padding:30px;
+color:#666;
+font-size:14px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+<h1>Let's Go Medallo Go</h1>
+<p id="subtitle">Move around Medellín like a local</p>
+
+<p id="powerText">
+Made by locals who love helping travelers ❤️
+</p>
+
+</header>
+
+<section class="search">
+
+<div class="lang">
+<button onclick="setLang('es')">Español</button>
+<button onclick="setLang('en')">English</button>
+<button onclick="setLang('fr')">Français</button>
+</div>
+
+<br>
+
+<input id="origen" placeholder="Origen">
+<input id="destino" placeholder="Destino">
+
+<br>
+
+<button id="buscarBtn" onclick="buscarRuta()">Buscar ruta</button>
+<button class="whatsapp" id="helpBtn" onclick="whatsapp()">Ayuda por WhatsApp</button>
+
+</section>
+
+<div id="info"></div>
+
+<div id="map"></div>
+
+<section class="about">
+
+<h2 id="aboutTitle">Una guía local para viajeros</h2>
+
+<p id="aboutText">
+Somos estudiantes de idiomas y amigos locales que disfrutamos ayudar a los viajeros a descubrir Medellín. Te orientamos con transporte, tours, restaurantes, bares y experiencias reales en la ciudad.
+</p>
+
+</section>
+
+<section class="features">
+
+<div class="card">🚇 Metro y transporte público</div>
+<div class="card">🚕 Taxis y precios aproximados</div>
+<div class="card">🚲 Bicicletas Encicla</div>
+<div class="card">🍻 Bares y vida nocturna</div>
+<div class="card">🍽 Restaurantes locales</div>
+<div class="card">🏞 Tours y lugares turísticos</div>
+
+</section>
+
+<section class="share">
+
+<h3 id="shareTitle">Comparte este proyecto</h3>
+
+<p id="shareText">
+Ayuda a otros viajeros a moverse mejor por Medellín.
+</p>
+
+<button onclick="share()">Compartir</button>
+
+</section>
+
+<section class="donate">
+
+<h3 id="donarTitulo">Apoya esta comunidad</h3>
+
+<p id="donarTexto">
+Si este proyecto te ayudó durante tu viaje por Medellín, puedes apoyar la comunidad con una pequeña propina ❤️
+</p>
+
+<p>Nequi • Bancolombia • PayPal</p>
+
+</section>
+
+<footer>
+
+Let's Go Medallo Go
+<br>
+Local Travel Community
+
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+/* MAPA */
+
+var map=L.map('map').setView([6.2442,-75.5812],13)
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map)
+
+/* LUGARES */
+
+const lugares=[
+
+{nombre:"Parque Lleras",coords:[6.208,-75.567]},
+{nombre:"Parque Berrío",coords:[6.2518,-75.5681]},
+{nombre:"Terminal Norte",coords:[6.276,-75.569]},
+{nombre:"Terminal Sur",coords:[6.192,-75.579]},
+{nombre:"Aeropuerto JMC",coords:[6.1645,-75.4231]}
+
+]
+
+lugares.forEach(l=>{
+L.marker(l.coords).addTo(map).bindPopup(l.nombre)
+})
+
+/* TARIFAS */
+
+const tarifas={
+metro:3820,
+bus:3900,
+taxi:8300,
+encicla:"Gratis"
+}
+
+/* BUSCAR */
+
+function buscarRuta(){
+
+let origen=document.getElementById("origen").value
+let destino=document.getElementById("destino").value
+
+if(!origen||!destino){
+alert("Escribe origen y destino")
+return
+}
+
+let url="https://www.google.com/maps/dir/"+origen+"/"+destino
+
+window.open(url)
+
+document.getElementById("info").innerHTML=
+`
+🚇 Metro aprox: $${tarifas.metro} <br>
+🚌 Bus aprox: $${tarifas.bus} <br>
+🚕 Taxi desde: $${tarifas.taxi} <br>
+🚲 Encicla: ${tarifas.encicla}
+`
+
+}
+
+/* WHATSAPP */
+
+function whatsapp(){
+
+let origen=document.getElementById("origen").value
+let destino=document.getElementById("destino").value
+
+let mensaje=
+"Hola! Estoy en Medellín y necesito ayuda.\nOrigen: "+origen+"\nDestino: "+destino
+
+let url="https://wa.me/573127730887?text="+encodeURIComponent(mensaje)
+
+window.open(url)
+
+}
+
+/* SHARE */
+
+function share(){
+
+let text="Use this to move around Medellín easily 🚇"
+
+let url=window.location.href
+
+navigator.clipboard.writeText(url)
+
+alert("Link copied. Share with travelers!")
+
+}
+
+/* IDIOMAS */
+
+function setLang(lang){
+
+if(lang==="en"){
+
+subtitle.innerText="Move around Medellín like a local"
+
+buscarBtn.innerText="Search route"
+helpBtn.innerText="WhatsApp help"
+
+origen.placeholder="Origin"
+destino.placeholder="Destination"
+
+aboutTitle.innerText="A local guide for travelers"
+
+aboutText.innerText=
+"We are language students and locals who love helping travelers discover Medellín. We help with transport, tours, restaurants, bars and real experiences."
+
+donarTitulo.innerText="Support this community"
+
+donarTexto.innerText=
+"If this project helped you during your trip in Medellín, you can support the community with a small tip ❤️"
+
+shareTitle.innerText="Share this project"
+shareText.innerText="Help other travelers move around Medellín."
+
+powerText.innerText="Made by locals who love helping travelers ❤️"
+
+}
+
+if(lang==="fr"){
+
+subtitle.innerText="Se déplacer à Medellín comme un local"
+
+buscarBtn.innerText="Chercher"
+helpBtn.innerText="Aide WhatsApp"
+
+origen.placeholder="Origine"
+destino.placeholder="Destination"
+
+aboutTitle.innerText="Un guide local pour voyageurs"
+
+aboutText.innerText=
+"Nous sommes des étudiants en langues et des locaux qui aiment aider les voyageurs à découvrir Medellín."
+
+donarTitulo.innerText="Soutenir la communauté"
+
+donarTexto.innerText=
+"Si ce projet vous a aidé pendant votre voyage à Medellín, vous pouvez soutenir la communauté ❤️"
+
+shareTitle.innerText="Partager le projet"
+shareText.innerText="Aidez d'autres voyageurs."
+
+powerText.innerText="Créé par des locaux qui aiment aider les voyageurs ❤️"
+
+}
+
+if(lang==="es"){
+
+subtitle.innerText="Cómo moverte en Medellín como un local"
+
+buscarBtn.innerText="Buscar ruta"
+helpBtn.innerText="Ayuda por WhatsApp"
+
+origen.placeholder="Origen"
+destino.placeholder="Destino"
+
+aboutTitle.innerText="Una guía local para viajeros"
+
+aboutText.innerText=
+"Somos estudiantes de idiomas y amigos locales que disfrutamos ayudar a los viajeros a descubrir Medellín."
+
+donarTitulo.innerText="Apoya esta comunidad"
+
+donarTexto.innerText=
+"Si este proyecto te ayudó durante tu viaje por Medellín, puedes apoyar la comunidad con una pequeña propina ❤️"
+
+shareTitle.innerText="Comparte este proyecto"
+shareText.innerText="Ayuda a otros viajeros."
+
+powerText.innerText="Hecho por locales que aman ayudar viajeros ❤️"
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
